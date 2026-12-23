@@ -1,0 +1,118 @@
+# Launchpad's API and worker: one image, two processes.
+# The API only talks to the database. The worker holds the GitHub key and may read the cluster, never change it.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: worker }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: launchpad-worker }
+rules:
+  - { apiGroups: [""], resources: [namespaces], verbs: [get] }
+  - { apiGroups: [argoproj.io], resources: [applications, rollouts], verbs: [get] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: launchpad-worker }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: launchpad-worker }
+subjects: [{ kind: ServiceAccount, name: worker, namespace: launchpad }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: worker }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: worker } }
+  template:
+    metadata: { labels: { app: worker, database: "yes" } }
+    spec:
+      serviceAccountName: worker
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: migrate
+          image: launchpad
+          command: [alembic, upgrade, head]
+          env: &env
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: postgres-password } }
+            - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
+            # The chart version new services start with. A tested launchpad commit, changed on purpose
+            - { name: CHART_COMMIT, value: 325150724b08a0883559b640df5ed72b4d03f043 }
+          resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
+          securityContext: &locked { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      containers:
+        - name: worker
+          image: launchpad
+          command: [python, -m, worker.main]
+          env: *env
+          livenessProbe:   # the loop touches this file, so a hung worker is restarted
+            exec: { command: [sh, -c, "find /tmp/worker-alive -mmin -5 | grep -q ."] }
+            initialDelaySeconds: 30
+            periodSeconds: 60
+          resources: { requests: { cpu: 25m, memory: 96Mi }, limits: { memory: 512Mi } }   # Cosign needs the room
+          securityContext: *locked
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: secrets, mountPath: /secrets, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 256Mi } }
+        - name: secrets
+          secret: { secretName: launchpad-secrets, items: [{ key: github-app.pem, path: github-app.pem }], defaultMode: 0440 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api, database: "yes" } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: launchpad
+          ports: [{ name: http, containerPort: 8000, protocol: TCP }]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: postgres-password } }
+            - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
+            - name: API_TOKEN
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: api-token } }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 25m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: api }
+spec:
+  selector: { app: api }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: api }
+spec:
+  parentRefs: [{ name: traefik-gateway, namespace: traefik }]
+  hostnames: [launchpad.localhost]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /api } }]
+      backendRefs: [{ name: api, port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: api }
+spec:
+  podSelector: { matchLabels: { app: api } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: traefik } } }]
+      ports: [{ port: 8000, protocol: TCP }]
