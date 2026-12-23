@@ -1,4 +1,4 @@
 kind: worker
 image: { repository: ghcr.io/siddant-launchpad/emails, digest: "sha256:8174f31fd6f55740dbcf9f9f8065c4b14896dd8dc21eed5e3751b0b08d8c13da" }
 valkey: { enabled: true }
-faults: { enabled: true }
+faults: { enabled: true, onStart: crash }
