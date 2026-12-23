@@ -1,0 +1,40 @@
+# One Application per folder in services/. Launchpad adds, changes and removes those folders, and nothing else.
+# values.yaml is read twice: here for `chart` (the chart version), and by Helm for the service's settings.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+        revision: main
+        files: [{ path: "services/*/values.yaml" }]
+        requeueAfterSeconds: 30
+  template:
+    metadata:
+      name: "svc-{{ .path.basename }}"   # the prefix: a service called `loki` must not take over Self-Heal's `loki`
+      # Removing the folder removes everything the service had, including its namespace and data
+      finalizers: [resources-finalizer.argocd.argoproj.io]
+    spec:
+      project: launchpad
+      sources:
+        - repoURL: https://github.com/siddant-launchpad/launchpad.git
+          targetRevision: "{{ .chart }}"
+          path: charts/service
+          helm: { releaseName: "{{ .path.basename }}", valueFiles: ["$values/services/{{ .path.basename }}/values.yaml"] }
+        - repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+          targetRevision: main
+          ref: values
+          path: "services/{{ .path.basename }}"
+          directory: { include: sealed-secret.yaml }
+      destination: { server: https://kubernetes.default.svc, namespace: "svc-{{ .path.basename }}" }
+      # The healer restarts and scales Rollouts, and Argo CD must not undo that
+      ignoreDifferences:
+        - { group: argoproj.io, kind: Rollout, jsonPointers: [/spec/replicas, /spec/restartAt] }
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
