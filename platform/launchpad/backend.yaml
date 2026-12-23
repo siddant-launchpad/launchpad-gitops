@@ -38,7 +38,7 @@ spec:
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: postgres-password } }
             - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
             # The chart version new services start with. A tested launchpad commit, changed on purpose
-            - { name: CHART_COMMIT, value: 325150724b08a0883559b640df5ed72b4d03f043 }
+            - { name: CHART_COMMIT, value: 5b861912b127f83d48039c8c486df313b98b4d41 }
           resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
           securityContext: &locked { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
