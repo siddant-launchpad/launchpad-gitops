@@ -7,12 +7,15 @@ metadata:
   namespace: argocd
 spec:
   project: launchpad
-  source:
-    repoURL: https://github.com/siddanthosalli99/Self-Heal.git
-    targetRevision: launchpad-healing
-    path: charts/runbook-engine
-    # demo: false = no rights in the demo. No Slack, or every test would ring somebody's phone. No AI yet: it only knows the demo
-    helm: { valuesObject: { name: healer, demo: false, slack: false, triageUrl: "" } }
+  sources:
+    - repoURL: https://github.com/siddanthosalli99/Self-Heal.git
+      targetRevision: launchpad-healing
+      path: charts/runbook-engine
+      # demo: false = no rights in the demo. No Slack, or every test would ring somebody's phone. No AI yet: it only knows the demo
+      helm: { valuesObject: { name: healer, demo: false, slack: false, triageUrl: "", enrolments: true } }
+    - repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git   # the token for the website
+      targetRevision: main
+      path: platform/healing
   destination: { server: https://kubernetes.default.svc, namespace: healing }
   syncPolicy:
     automated: { prune: true, selfHeal: true }

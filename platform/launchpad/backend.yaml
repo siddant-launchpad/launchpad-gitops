@@ -9,7 +9,9 @@ kind: ClusterRole
 metadata: { name: launchpad-worker }
 rules:
   - { apiGroups: [""], resources: [namespaces], verbs: [get] }
-  - { apiGroups: [argoproj.io], resources: [applications, rollouts], verbs: [get] }
+  - { apiGroups: [argoproj.io], resources: [applications], verbs: [get] }
+  - { apiGroups: [argoproj.io], resources: [rollouts], verbs: [get, list] }      # list: "Other apps"
+  - { apiGroups: [apps], resources: [deployments], verbs: [list] }
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -37,6 +39,8 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: postgres-password } }
             - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
+            - name: HEALER_TOKEN
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: healer-token } }
             # The chart version new services start with. A tested launchpad commit, changed on purpose
             - { name: CHART_COMMIT, value: b43778414f1429040237401494c21395a77edc9c }
           resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
@@ -82,6 +86,8 @@ spec:
             - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
             - name: API_TOKEN
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: api-token } }
+            - name: HEALER_TOKEN
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: healer-token } }
             - name: GITHUB_CLIENT_SECRET   # optional: without it the website says that sign-in is not set up
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: github-client-secret, optional: true } }
             # GitHub user number:role. Everybody else who signs in is a viewer

@@ -1,0 +1,34 @@
+# One Application per file in enrolments/: healing for an app that Launchpad didn't create. An admin adds and removes these
+# files on the website, under "Other apps". The app itself is never changed.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: enrolments
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+        revision: main
+        files: [{ path: "enrolments/*.yaml" }]
+        requeueAfterSeconds: 30
+  template:
+    metadata:
+      name: "heal-{{ .namespace }}-{{ .name }}"
+      finalizers: [resources-finalizer.argocd.argoproj.io]   # taking the file out also takes the healer's rights away
+    spec:
+      project: enrolments
+      sources:
+        - repoURL: https://github.com/siddant-launchpad/launchpad.git
+          targetRevision: "{{ .chart }}"
+          path: charts/enrolment
+          helm: { valueFiles: ["$values/{{ .path.path }}/{{ .path.filename }}"] }
+        - repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+          targetRevision: main
+          ref: values
+      destination: { server: https://kubernetes.default.svc, namespace: "{{ .namespace }}" }
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        retry: { limit: 10, refresh: true, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
