@@ -1,0 +1,58 @@
+# Traefik: the front door. Listens on the node's ports 80 and 443, which kind maps to the laptop.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+spec:
+  project: launchpad
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 43.3.1
+    helm:
+      skipCrds: true   # Traefik's own CRDs aren't needed: we only use the Gateway API
+      valuesObject:
+        # The chart's default, 3.8.2, has high-severity holes fixed in 3.8.3
+        versionOverride: v3.8.3
+        image: { digest: "sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09" }
+        global: { checkNewVersion: false, sendAnonymousUsage: false }
+        providers:
+          kubernetesCRD: { enabled: false }
+          kubernetesIngress: { enabled: false }
+          kubernetesGateway:
+            enabled: true
+            statusAddress: { ip: 127.0.0.1, service: { enabled: false } }
+        gateway:
+          listeners:
+            web:
+              port: 8000
+              protocol: HTTP
+              hostname: "*.localhost"
+              namespacePolicy: { from: All }
+        ingressRoute: { dashboard: { enabled: false } }
+        api: { dashboard: false }
+        ingressClass: { enabled: false }   # Gateway API only
+        service: { spec: { type: ClusterIP } }
+        ports:
+          web: { hostPort: 80 }
+          websecure: { hostPort: 443 }   # reserved: no HTTPS listener until there is a certificate
+        # One node and fixed host ports: the old pod must go before the new one can start
+        updateStrategy: { rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
+        resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
+        # kind publishes ports 80/443 on every network interface. Only accept traffic from the kind network,
+        # which is where the laptop's own requests come from, so nobody on the same Wi-Fi can open Launchpad.
+        extraObjects:
+          - apiVersion: networking.k8s.io/v1
+            kind: NetworkPolicy
+            metadata: { name: laptop-only, namespace: traefik }
+            spec:
+              podSelector: { matchLabels: { app.kubernetes.io/name: traefik } }
+              policyTypes: [Ingress]
+              ingress:
+                - from: [{ ipBlock: { cidr: 172.18.0.0/16 } }]
+  destination: { server: https://kubernetes.default.svc, namespace: traefik }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, SkipDryRunOnMissingResource=true]   # Gateway API may still be installing
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

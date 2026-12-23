@@ -1,0 +1,17 @@
+# Launchpad itself. For now only a test page; the website and API replace it in Phases 2 and 3.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: launchpad
+  namespace: argocd
+spec:
+  project: launchpad
+  source:
+    repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+    targetRevision: main
+    path: platform/launchpad
+  destination: { server: https://kubernetes.default.svc, namespace: launchpad }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, SkipDryRunOnMissingResource=true]
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

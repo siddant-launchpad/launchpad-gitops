@@ -1,0 +1,17 @@
+# Gateway API definitions, copied unchanged from the official v1.7.0 release (sha256 in launchpad/docs/versions.md).
+# Traefik 3.8 needs 1.7.0, and Traefik's own CRD chart still ships 1.5.1.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api
+  namespace: argocd
+spec:
+  project: launchpad
+  source:
+    repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+    targetRevision: main
+    path: platform/gateway-api
+  destination: { server: https://kubernetes.default.svc, namespace: traefik }
+  syncPolicy:
+    automated: { prune: false, selfHeal: true }   # pruning a definition would delete every route in the cluster
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]   # too big for client-side apply
