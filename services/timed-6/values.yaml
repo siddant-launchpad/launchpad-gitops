@@ -1,0 +1,6 @@
+# Made by Launchpad (run 6eb2a1e7b455). Settings are explained in launchpad/charts/service/values.yaml
+kind: api
+chart: 325150724b08a0883559b640df5ed72b4d03f043   # this service's chart version, so a chart change never releases every service at once
+image: { repository: ghcr.io/siddant-launchpad/timed-6, digest: "sha256:108df51cea207fe2f16498ab214602664aaaf2f4ffcf8bd64779f30448844190" }
+postgres: { enabled: false }
+valkey: { enabled: false }
