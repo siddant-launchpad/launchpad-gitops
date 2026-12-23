@@ -13,9 +13,9 @@ kind: ImageValidatingPolicy
 metadata:
   name: signed-by-launchpad
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail   # no answer from Kyverno means no
-  webhookConfiguration: { timeoutSeconds: 30 }   # the signature is looked up on the internet, unless checked in the last hour
+  webhookConfiguration: { timeoutSeconds: 30 }   # the signature is looked up on the internet, unless this image was checked in the last week
   matchConstraints:
     namespaceSelector: { matchLabels: { launchpad/service: "true" } }
     resourceRules:
@@ -50,7 +50,7 @@ kind: ValidatingPolicy
 metadata:
   name: safe-pods
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   matchConstraints:
     namespaceSelector: { matchLabels: { launchpad/service: "true" } }

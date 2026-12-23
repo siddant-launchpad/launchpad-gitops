@@ -23,6 +23,8 @@ spec:
           container:
             image: { tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d" }
             resources: { requests: { cpu: 25m, memory: 128Mi }, limits: { memory: 384Mi } }
+            # A digest never changes, so a verified image stays verified. Without internet, it can still restart
+            extraArgs: { imageVerifyCacheTTLDuration: 168h }
         # Writes the policy reports, which also cover what was running before a policy existed
         reportsController:
           image: { tag: "v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03" }
