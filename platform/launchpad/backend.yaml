@@ -1,5 +1,5 @@
-# Launchpad's API and worker: one image, two processes.
-# The API only talks to the database. The worker holds the GitHub key and may read the cluster, never change it.
+# Launchpad's website, API and worker: one image, two processes. The API also serves the website.
+# The API only talks to the database, and to GitHub when somebody signs in. The worker holds the GitHub key and may read the cluster, never change it.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: worker }
@@ -82,6 +82,10 @@ spec:
             - { name: DATABASE_URL, value: "postgresql+psycopg://launchpad:$(POSTGRES_PASSWORD)@postgres/launchpad" }
             - name: API_TOKEN
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: api-token } }
+            - name: GITHUB_CLIENT_SECRET   # optional: without it the website says that sign-in is not set up
+              valueFrom: { secretKeyRef: { name: launchpad-secrets, key: github-client-secret, optional: true } }
+            # GitHub user number:role. Everybody else who signs in is a viewer
+            - { name: ROLES, value: "77923058:admin" }
           readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
@@ -104,8 +108,7 @@ spec:
   parentRefs: [{ name: traefik-gateway, namespace: traefik }]
   hostnames: [launchpad.localhost]
   rules:
-    - matches: [{ path: { type: PathPrefix, value: /api } }]
-      backendRefs: [{ name: api, port: 8000 }]
+    - backendRefs: [{ name: api, port: 8000 }]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

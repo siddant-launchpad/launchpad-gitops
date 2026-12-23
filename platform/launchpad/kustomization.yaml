@@ -1,9 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: launchpad
-resources: [web.yaml, postgres.yaml, backend.yaml, sealed-secret.yaml]
+resources: [postgres.yaml, backend.yaml, sealed-secret.yaml]
 images:   # built and signed by launchpad's own ci.yml
-  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:65b60b10428431742adcc814fa8234efdacd6f570ace23b8c0a3828dd29c1ee0" }
-configMapGenerator:   # the name gets a content hash, so editing the page rolls the pod
-  - name: web-page
-    files: [index.html]
+  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:c9154201f579789508149fa6b82e26544b82bebb817da0d46cca3ec2d68015a5" }
