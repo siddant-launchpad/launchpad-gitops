@@ -1,5 +1,5 @@
 kind: worker
-chart: 875fee56f32c65b3a9be8396a97b5db0a284676c   # this service's chart version, so a chart change never releases every service at once
+chart: 1595adb74f9128feecf91f56103e3854378b605b   # this service's chart version, so a chart change never releases every service at once
 image: { repository: ghcr.io/siddant-launchpad/emails, digest: "sha256:0b64f1c4688177254df70f555506992a6e486133e89b3d5094d56011a0994341" }
 valkey: { enabled: true }
 faults: { enabled: true }
