@@ -1,5 +1,5 @@
 kind: api
 chart: 325150724b08a0883559b640df5ed72b4d03f043   # this service's chart version, so a chart change never releases every service at once
-image: { repository: ghcr.io/siddant-launchpad/orders, digest: "sha256:43076a4efde9b638707e230ebdb9738c7733856b4ee8e82f9ad8fcd13572eb87" }
+image: { repository: ghcr.io/siddant-launchpad/orders, digest: "sha256:6a574d4124812a578b79cefe3e0cba76a430b7a0fadb746a94f7b509d4a8a797" }
 postgres: { enabled: true }
 faults: { enabled: true }
