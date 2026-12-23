@@ -1,0 +1,18 @@
+# The rules for service namespaces, enforced by Kyverno. Their own app, because they need Kyverno's definitions first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: policies
+  namespace: argocd
+  annotations: { argocd.argoproj.io/compare-options: ServerSideDiff=true }
+spec:
+  project: launchpad
+  source:
+    repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+    targetRevision: main
+    path: platform/policies
+  destination: { server: https://kubernetes.default.svc, namespace: kyverno }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true, SkipDryRunOnMissingResource=true]
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
