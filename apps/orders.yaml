@@ -1,0 +1,27 @@
+# Service orders: the shared chart plus the values and sealed secret in services/orders.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: orders
+  namespace: argocd
+spec:
+  project: launchpad
+  sources:
+    - repoURL: https://github.com/siddant-launchpad/launchpad.git
+      targetRevision: 72ad5b75237bede70649642b8deba7cf234effcc   # the chart is pinned, so a chart change never releases every service at once
+      path: charts/service
+      helm: { releaseName: orders, valueFiles: [$values/services/orders/values.yaml] }
+    - repoURL: https://github.com/siddant-launchpad/launchpad-gitops.git
+      targetRevision: main
+      ref: values
+      path: services/orders
+      directory: { include: sealed-secret.yaml }
+  destination: { server: https://kubernetes.default.svc, namespace: svc-orders }
+  # The healer restarts and scales Rollouts, and Argo CD must not undo that
+  ignoreDifferences:
+    - { group: argoproj.io, kind: Rollout, jsonPointers: [/spec/replicas, /spec/restartAt] }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+    managedNamespaceMetadata: { labels: { launchpad/service: "true" } }   # the network fence looks for this label
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
