@@ -4,3 +4,4 @@ chart: 1595adb74f9128feecf91f56103e3854378b605b   # this service's chart version
 image: { repository: ghcr.io/siddant-launchpad/invoices, digest: "sha256:d2a4c6e6b435f6f7e29cab3746535a88f9d5de316158cb2aa4365b197a8dc15a" }
 postgres: { enabled: false }
 valkey: { enabled: false }
+dependsOn: ["orders"]
