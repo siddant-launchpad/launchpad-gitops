@@ -1,0 +1,39 @@
+# Kyverno: the cluster's gatekeeper for service namespaces. The rules themselves are in platform/policies.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations: { argocd.argoproj.io/compare-options: ServerSideDiff=true }   # Kubernetes fills in fields the chart leaves out
+spec:
+  project: launchpad
+  source:
+    repoURL: https://kyverno.github.io/kyverno/
+    chart: kyverno
+    targetRevision: 3.10.0
+    helm:
+      valuesObject:
+        # Kubernetes asks Kyverno about service namespaces only. So whatever a policy says, and even when Kyverno is
+        # down, it can't stop a pod of the system, of Self-Heal or of Launchpad itself.
+        config: { webhooks: { namespaceSelector: { matchLabels: { launchpad/service: "true" } } } }
+        global: { image: { registry: ghcr.io } }   # the same images as reg.kyverno.io, but `make prefetch` can load them
+        admissionController:
+          initContainer: { image: { tag: "v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b" } }
+          container:
+            image: { tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d" }
+            resources: { requests: { cpu: 25m, memory: 128Mi }, limits: { memory: 384Mi } }
+        # Writes the policy reports, which also cover what was running before a policy existed
+        reportsController:
+          image: { tag: "v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03" }
+          resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
+        # Not used here: generating and deleting resources, and helpers for upgrades from old versions
+        backgroundController: { enabled: false }
+        cleanupController: { enabled: false }
+        crds: { migration: { enabled: false } }
+        upgrade: { legacyPolicyCheck: { enabled: false } }
+        webhooksCleanup: { enabled: false }
+  destination: { server: https://kubernetes.default.svc, namespace: kyverno }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]   # its definitions are too big for client-side apply
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
