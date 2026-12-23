@@ -16,6 +16,7 @@ spec:
         # Kubernetes asks Kyverno about service namespaces only. So whatever a policy says, and even when Kyverno is
         # down, it can't stop a pod of the system, of Self-Heal or of Launchpad itself.
         config: { webhooks: { namespaceSelector: { matchLabels: { launchpad/service: "true" } } } }
+        features: { protectGenerationLabels: { enabled: false } }   # we generate nothing, and its webhook covers all namespaces
         global: { image: { registry: ghcr.io } }   # the same images as reg.kyverno.io, but `make prefetch` can load them
         admissionController:
           initContainer: { image: { tag: "v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b" } }

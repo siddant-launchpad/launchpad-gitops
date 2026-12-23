@@ -1,6 +1,8 @@
 # What may run in a service's namespace. Both rules look at pods, which covers everything that makes pods, and at
 # Rollouts, so a bad release is refused when Argo CD applies it, with the reason, while the old version keeps running.
 #
+# Not covered: debug containers (kubectl debug). Kyverno 1.20 can't report on them, and only a cluster admin can add one.
+#
 # A new Postgres or Valkey version in launchpad/charts/service must be added to the lists in BOTH rules first.
 #
 # shortcut: this checks that our shared workflow signed the image, not which repo called it. The second rule covers most
@@ -17,7 +19,7 @@ spec:
   matchConstraints:
     namespaceSelector: { matchLabels: { launchpad/service: "true" } }
     resourceRules:
-      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods, pods/ephemeralcontainers] }
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
       - { apiGroups: [argoproj.io], apiVersions: [v1alpha1], operations: [CREATE, UPDATE], resources: [rollouts] }
   matchImageReferences:   # every image, except the two that the shared chart brings along
     - expression: >-
@@ -53,15 +55,13 @@ spec:
   matchConstraints:
     namespaceSelector: { matchLabels: { launchpad/service: "true" } }
     resourceRules:
-      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods, pods/ephemeralcontainers] }
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
       - { apiGroups: [argoproj.io], apiVersions: [v1alpha1], operations: [CREATE, UPDATE], resources: [rollouts] }
   variables:
     - name: pod
       expression: 'object.kind == "Pod" ? object.spec : object.spec.template.spec'
-    - name: lasting
+    - name: all
       expression: variables.pod.containers + variables.pod.?initContainers.orValue([])
-    - name: all   # with debug containers, which can't have limits
-      expression: variables.lasting + variables.pod.?ephemeralContainers.orValue([])
     - name: own
       expression: '"ghcr.io/siddant-launchpad/" + object.metadata.namespace.replace("svc-", "", 1) + "@sha256:"'
   validations:
@@ -77,7 +77,7 @@ spec:
           c.?securityContext.?runAsUser.orValue(variables.pod.?securityContext.?runAsUser.orValue(1)) != 0)
       message: "Refused: a container could run as root. It needs runAsNonRoot: true."
     - expression: >-
-        variables.lasting.all(c, has(c.resources) && has(c.resources.limits) &&
+        variables.all.all(c, has(c.resources) && has(c.resources.limits) &&
           "cpu" in c.resources.limits && "memory" in c.resources.limits)
       message: "Refused: every container needs a CPU limit and a memory limit."
     - expression: >-
