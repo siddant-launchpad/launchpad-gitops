@@ -6,4 +6,3 @@ postgres: { enabled: false }
 valkey: { enabled: false }
 dependsOn: ["orders"]
 faults: { enabled: true }
-healing: { enabled: true, level: auto }
