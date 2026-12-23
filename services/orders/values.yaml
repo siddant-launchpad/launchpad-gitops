@@ -3,3 +3,4 @@ chart: b43778414f1429040237401494c21395a77edc9c   # this service's chart version
 image: { repository: ghcr.io/siddant-launchpad/orders, digest: "sha256:43076a4efde9b638707e230ebdb9738c7733856b4ee8e82f9ad8fcd13572eb87" }
 postgres: { enabled: true }
 faults: { enabled: true }
+healing: { enabled: true, level: auto }
