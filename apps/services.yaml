@@ -37,4 +37,5 @@ spec:
         - { group: argoproj.io, kind: Rollout, jsonPointers: [/spec/replicas, /spec/restartAt] }
       syncPolicy:
         automated: { prune: true, selfHeal: true }
-        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
+        # refresh: retry with the newest commit. Without it, a refused release blocks its own fix until the retries run out
+        retry: { limit: 10, refresh: true, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
