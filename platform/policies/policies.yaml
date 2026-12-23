@@ -45,6 +45,44 @@ spec:
     - expression: images.all.all(i, verifyImageSignatures(i, [attestors.launchpad]) > 0)
       message: "Refused: this image is not signed by Launchpad's build workflow."
 ---
+# Previews of pull requests. The same rule, without the last line of the identity: these images are built from a pull
+# request. In a real service's namespace they are refused, because there the signature has to say refs/heads/main.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: signed-preview
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail   # no answer from Kyverno means no
+  webhookConfiguration: { timeoutSeconds: 30 }   # the signature is looked up on the internet, unless this image was checked in the last week
+  matchConstraints:
+    namespaceSelector: { matchLabels: { launchpad/service: preview } }
+    resourceRules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
+      - { apiGroups: [argoproj.io], apiVersions: [v1alpha1], operations: [CREATE, UPDATE], resources: [rollouts] }
+  matchImageReferences:   # every image, except the two that the shared chart brings along
+    - expression: >-
+        !(ref in [
+          "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5",
+          "valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a"])
+  images:
+    - name: all
+      expression: >-
+        (object.kind == "Pod" ? object.spec : object.spec.template.spec).containers.map(c, c.image)
+  attestors:
+    - name: launchpad
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main
+        ctlog: { url: https://rekor.sigstore.dev }
+  # required: an image that no check looked at, such as one in an init container, is refused too
+  validationConfigurations: { mutateDigest: false, verifyDigest: true, required: true }
+  validations:
+    - expression: images.all.all(i, verifyImageSignatures(i, [attestors.launchpad]) > 0)
+      message: "Refused: this image is not signed by Launchpad's build workflow."
+---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -53,7 +91,7 @@ spec:
   validationActions: [Deny]
   failurePolicy: Fail
   matchConstraints:
-    namespaceSelector: { matchLabels: { launchpad/service: "true" } }
+    namespaceSelector: { matchExpressions: [{ key: launchpad/service, operator: In, values: ["true", preview] }] }
     resourceRules:
       - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
       - { apiGroups: [argoproj.io], apiVersions: [v1alpha1], operations: [CREATE, UPDATE], resources: [rollouts] }
@@ -62,8 +100,12 @@ spec:
       expression: 'object.kind == "Pod" ? object.spec : object.spec.template.spec'
     - name: all
       expression: variables.pod.containers + variables.pod.?initContainers.orValue([])
+    - name: place   # svc-orders -> orders, pre-orders-7 (the preview of pull request 7) -> orders-7
+      expression: object.metadata.namespace.substring(4)
     - name: own
-      expression: '"ghcr.io/siddant-launchpad/" + object.metadata.namespace.replace("svc-", "", 1) + "@sha256:"'
+      expression: >-
+        "ghcr.io/siddant-launchpad/" + (object.metadata.namespace.startsWith("pre-") ?
+        variables.place.substring(0, variables.place.lastIndexOf("-")) : variables.place) + "@sha256:"
   validations:
     - expression: >-
         variables.all.all(c, c.image.startsWith(variables.own) || c.image in [
