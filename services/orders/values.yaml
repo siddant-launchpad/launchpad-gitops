@@ -1,4 +1,4 @@
 kind: api
-image: { repository: ghcr.io/siddant-launchpad/orders, digest: "" }
+image: { repository: ghcr.io/siddant-launchpad/orders, digest: "sha256:be020cc4bcbb86f1cbefb6768da2376b9ffd2fc578550ee8523eb62e7aa47655" }
 postgres: { enabled: true }
 faults: { enabled: true }
