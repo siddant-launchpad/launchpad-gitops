@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: launchpad
 resources: [web.yaml, postgres.yaml, backend.yaml, sealed-secret.yaml]
 images:   # built and signed by launchpad's own ci.yml
-  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:3498cc58648c86f1f932946a37c2bc5941b5bd0134c16ffba94aca139c236d9e" }
+  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:65b60b10428431742adcc814fa8234efdacd6f570ace23b8c0a3828dd29c1ee0" }
 configMapGenerator:   # the name gets a content hash, so editing the page rolls the pod
   - name: web-page
     files: [index.html]
