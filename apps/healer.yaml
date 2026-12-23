@@ -1,0 +1,20 @@
+# The healer for Launchpad's services: Self-Heal's engine, from its branch `launchpad-healing`. It runs beside Self-Heal's
+# own one, which keeps looking after the demo. When the branch is merged there, this file goes away.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: healer
+  namespace: argocd
+spec:
+  project: launchpad
+  source:
+    repoURL: https://github.com/siddanthosalli99/Self-Heal.git
+    targetRevision: launchpad-healing
+    path: charts/runbook-engine
+    # demo: false = no rights in the demo. No Slack, or every test would ring somebody's phone. No AI yet: it only knows the demo
+    helm: { valuesObject: { name: healer, demo: false, slack: false, triageUrl: "" } }
+  destination: { server: https://kubernetes.default.svc, namespace: healing }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+    retry: { limit: 10, refresh: true, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
