@@ -1,0 +1,5 @@
+kind: api
+namespace: demo
+name: api
+level: watch
+chart: 4ca43155e377b1cc231a376f270632a3e9c02529
