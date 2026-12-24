@@ -1,7 +1,7 @@
 # Made by Launchpad (run 3bc569056696). Settings are explained in launchpad/charts/service/values.yaml
 kind: api
 chart: 4ca43155e377b1cc231a376f270632a3e9c02529   # this service's chart version, so a chart change never releases every service at once
-image: { repository: ghcr.io/siddant-launchpad/invoices, digest: "sha256:91a2f951061c52edd5ce64fca4eb55f42ea54705b12ccace52401dd0a24678e4" }
+image: { repository: ghcr.io/siddant-launchpad/invoices, digest: "sha256:d2a4c6e6b435f6f7e29cab3746535a88f9d5de316158cb2aa4365b197a8dc15a" }
 postgres: { enabled: false }
 valkey: { enabled: false }
 dependsOn: ["orders"]
