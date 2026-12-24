@@ -1,8 +1,0 @@
-# Preview of pull request 1 of invoices. Launchpad removes this folder when the pull request is closed
-name: invoices
-kind: api
-preview: 1
-chart: 83899ccd1367f7f012079634892f806c8fdb6988
-image: { repository: ghcr.io/siddant-launchpad/invoices, digest: "sha256:961640528e1e2d75f104dca87cf7ff888cfcd558fc11da2c13583a2bb040a10e" }
-postgres: { enabled: false }
-valkey: { enabled: false }
