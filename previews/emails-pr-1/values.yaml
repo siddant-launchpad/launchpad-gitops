@@ -1,8 +1,0 @@
-# Preview of pull request 1 of emails. Launchpad removes this folder when the pull request is closed
-name: emails
-kind: worker
-preview: 1
-chart: 83899ccd1367f7f012079634892f806c8fdb6988
-image: { repository: ghcr.io/siddant-launchpad/emails, digest: "sha256:19339f16b4bed1c5edde043705b4fb354116b6d42ef7af1f5fcfb26985defefb" }
-postgres: { enabled: false }
-valkey: { enabled: true }
