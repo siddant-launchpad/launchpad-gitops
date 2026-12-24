@@ -3,4 +3,4 @@ kind: Kustomization
 namespace: launchpad
 resources: [postgres.yaml, backend.yaml, sealed-secret.yaml]
 images:   # built and signed by launchpad's own ci.yml
-  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:8cfc5453f88547ab6ade927ce7f4ce0f6f5f3f0f5681dbfc25b1d7d296f53d3d" }
+  - { name: launchpad, newName: ghcr.io/siddant-launchpad/launchpad, digest: "sha256:51d2ab2dbf786cf53a8d1c2c5e852ace28d89e9b33286909d439f505a775881f" }
