@@ -23,7 +23,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: { name: worker }
 spec:
-  replicas: 1
+  replicas: 0
   strategy: { type: Recreate }
   selector: { matchLabels: { app: worker } }
   template:
@@ -69,7 +69,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: { name: api }
 spec:
-  replicas: 1
+  replicas: 0
   selector: { matchLabels: { app: api } }
   template:
     metadata: { labels: { app: api, database: "yes" } }
