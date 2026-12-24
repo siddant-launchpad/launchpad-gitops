@@ -42,7 +42,7 @@ spec:
             - name: HEALER_TOKEN
               valueFrom: { secretKeyRef: { name: launchpad-secrets, key: healer-token } }
             # The chart version new services start with. A tested launchpad commit, changed on purpose
-            - { name: CHART_COMMIT, value: 4ca43155e377b1cc231a376f270632a3e9c02529 }
+            - { name: CHART_COMMIT, value: 83899ccd1367f7f012079634892f806c8fdb6988 }
           resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 192Mi } }
           securityContext: &locked { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
