@@ -1,0 +1,8 @@
+# Preview of pull request 4 of orders. Launchpad removes this folder when the pull request is closed
+name: orders
+kind: api
+preview: 4
+chart: 83899ccd1367f7f012079634892f806c8fdb6988
+image: { repository: ghcr.io/siddant-launchpad/orders, digest: "sha256:8b7f5b47987712fc407c7c08c189dbe9e8b99d14a521d6ef985a91676c1e0157" }
+postgres: { enabled: true }
+valkey: { enabled: false }
